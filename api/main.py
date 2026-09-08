@@ -26,7 +26,7 @@ class PMJobRequest(BaseModel):
         ...,
         example=[
             "Forecast inventory for upcoming heat pump installs",
-            "Optimize technician schedules for next week",
+            "Sequence supplied fixture tasks for next week",
         ],
     )
     branch_name: str = Field("codeforge-modernized", example="feat/ai-upgrade")

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Literal
+from dataclasses import dataclass
+from typing import Any, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+RecordT = TypeVar("RecordT")
 
 
 class SourceProvenance(BaseModel):
@@ -33,7 +36,7 @@ class InventoryItem(BaseModel):
     name: str
     quantity: int = Field(ge=0)
     reorder_point: int = Field(ge=0)
-    unit_cost: float = Field(ge=0)
+    unit_cost: float | None = Field(default=None, ge=0)
     category: str
 
     @field_validator("sku")
@@ -68,13 +71,33 @@ class OperationsSnapshot(BaseModel):
     invoices: list[Invoice] = Field(default_factory=list)
     provenance: SourceProvenance
 
+    @model_validator(mode="after")
+    def reject_duplicate_inventory_skus(self) -> "OperationsSnapshot":
+        skus = [item.sku for item in self.inventory]
+        duplicates = sorted({sku for sku in skus if skus.count(sku) > 1})
+        if duplicates:
+            raise ValueError(
+                "duplicate inventory SKU records are ambiguous without location semantics: "
+                + ", ".join(duplicates)
+            )
+        return self
+
+
+@dataclass(frozen=True)
+class SourceReadResult(Generic[RecordT]):
+    """A transitional adapter result that preserves source status and query data."""
+
+    records: list[RecordT]
+    provenance: SourceProvenance
+    query: dict[str, Any]
+
 
 class ReorderRecommendation(BaseModel):
     sku: str
     quantity: int = Field(gt=0)
     reason: str
     priority: Literal["high", "medium", "low"]
-    estimated_cost: float = Field(ge=0)
+    estimated_cost: float | None = Field(default=None, ge=0)
 
 
 class PartsAvailabilityResult(BaseModel):
@@ -103,5 +126,6 @@ __all__ = [
     "PartsAvailabilityResult",
     "ReorderRecommendation",
     "RequiredPart",
+    "SourceReadResult",
     "SourceProvenance",
 ]

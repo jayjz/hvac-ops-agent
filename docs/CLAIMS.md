@@ -1,8 +1,13 @@
 # Claims and Evidence Ledger
 
-Status: M0 recovery evidence, September 8, 2026. This ledger supersedes
-historical portfolio claims for the current working tree; it does not verify a
-deployment or business outcome.
+Status: M0.1 recovery-hardening evidence, September 8, 2026. This ledger
+supersedes historical portfolio claims for the current working tree; it does
+not verify a deployment or business outcome.
+
+## Historical M0 ledger (superseded)
+
+The initial M0 entries below are preserved for audit. In particular, its clean
+install/startup limitation was superseded by M0.1 verification below.
 
 | Claim | Evidence | Status and limitation |
 |---|---|---|
@@ -27,3 +32,26 @@ deployment or business outcome.
 No claim in this file establishes customer value, hosted-demo reliability, real
 supplier availability, truck inventory, road-routing performance, or a
 production integration.
+
+## Current M0.1 ledger
+
+| Claim | Evidence | Status and limitation |
+|---|---|---|
+| Isolated clean install supports runtime entrypoints | Fresh Python 3.11.15 venv, `requirements.lock`, `pip check`, runtime imports, and local-only Uvicorn/Streamlit smokes. | Verified locally. Initial unprivileged pip network access failed with `WinError 10013`; approved network access was required. The long-running installer runner detached, but its task-owned process completed and an idempotent recheck returned exit 0. |
+| Absent inventory is not zero inventory | `tests/test_m01_assessment_semantics.py` executes known zero and missing SKU cases through the parts specialist. | Verified: known zero is a shortage; absent stock is `unknown_inventory` with null on-hand quantity and unknown readiness. |
+| Duplicate SKU aggregation is not assumed | `OperationsSnapshot` rejects normalized duplicate SKU records; regression test proves it. | Verified. Location/reservation aggregation is intentionally not implemented. |
+| Cost and BOM uncertainty are preserved | Behavioral regressions exercise null unit cost and a known shortage alongside another job with unknown BOM. | Verified: estimated cost remains null; readiness is unknown while the known shortage is retained. |
+| Source, assessment, readiness, and action state are distinct | `run_pm_job` behavior tests cover unavailable project input, required readiness failure, unsupported plan step, and disabled approval. | Verified locally: required readiness failure is failed; incomplete assessment is partial/review-required; disabled approval executes no side effect. |
+| Mongo transitional helpers retain query/source failures | Fake-boundary tests exercise `days`, unavailable provenance, and malformed scheduled dates. | Verified without a Mongo server. Live Mongo connectivity, data semantics, and isolation are not verified. |
+| Scheduler is a route optimizer or measured ROI exists | Scheduler names a sequential task method and its report has a no-measurement limitation. | False as a capability/result claim. No routing objective, travel calculation, savings, downtime, inventory improvement, ROI, or customer outcome was measured. |
+| Orders, messages, approvals, synchronization, or production writeback execute | Orchestrator test asserts `not_executed_no_side_effect_adapter`; source inspection finds no M0 execution adapter. | False as an execution claim. Outputs are read-only proposals/export data only. |
+| CI passed remotely | CI workflow installs the lock and invokes Ruff, mypy, pytest, and compilation. | Source-inspected only; no remote CI run occurred for this uncommitted worktree. |
+
+### Exact M0.1 local commands
+
+- `python -m pytest tests -q --basetemp .pytest-work` — 33 passed.
+- `ruff check .` — all checks passed.
+- `mypy core tests --config-file mypy.ini` — no issues in 28 source files.
+- `python -m compileall -q api core ui utils views app.py cli.py` — exit 0.
+- Isolated locked install: `python -m pip install --quiet --disable-pip-version-check -r requirements.lock`; `python -m pip check`; runtime imports — passed, with the idempotent recheck reporting `locked_install_recheck_exit=0 pip_check_exit=0`.
+- Isolated local-only smokes: Uvicorn `GET /api` returned the API online payload; Streamlit `GET /_stcore/health` returned `"ok"`; both task-owned processes were stopped.

@@ -4,14 +4,21 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Literal, MutableMapping
+from typing import Any, Literal, MutableMapping, Protocol
 
 from core.agents import AgentContext, LeadArchitect
 from core.agents.specialists import SPECIALISTS
 from core.dispatch_baseline import assemble_dispatch_baseline
-from core.tools.mongodb_tools import MongoDBTools, mongodb_tools
+from core.models.parts_schemas import OperationsSnapshot
+from core.tools.mongodb_tools import mongodb_tools
 
 logger = logging.getLogger("hvac_opsforge.orchestrator")
+
+
+class OperationsSource(Protocol):
+    """External snapshot boundary used by deterministic orchestration."""
+
+    def load_snapshot(self, mode: Literal["synthetic", "live"]) -> OperationsSnapshot: ...
 
 
 async def run_pm_job(
@@ -23,7 +30,7 @@ async def run_pm_job(
     config_path: str | Path = "config.yaml",
     require_approval: bool = True,
     source_mode: Literal["synthetic", "live"] = "synthetic",
-    source_provider: MongoDBTools | None = None,
+    source_provider: OperationsSource | None = None,
 ) -> dict[str, Any]:
     """Run the deterministic, non-mutating assessment pipeline.
 
@@ -77,6 +84,23 @@ async def run_pm_job(
         schedule_data = results.get("scheduler_optimizer", {})
         ar_data = results.get("ar_collector", {})
         parts_data = results.get("parts_availability_checker", {})
+        readiness_status = parts_data.get("readiness_status", "unknown")
+        assessment_status = _assessment_status(
+            source_status=snapshot.provenance.status,
+            project_input_status=project_data.get("project_input_status", "unknown"),
+            readiness_status=readiness_status,
+            specialist_errors=specialist_errors,
+            completed_specialists=set(results),
+        )
+        action_status = (
+            "unavailable_due_to_failed_assessment"
+            if assessment_status == "failed"
+            else "review_required_incomplete_assessment"
+            if assessment_status == "partial"
+            else "proposals_pending_review"
+            if require_approval
+            else "not_executed_no_side_effect_adapter"
+        )
         baseline = assemble_dispatch_baseline(
             goals=goals,
             project_data=project_data,
@@ -88,9 +112,14 @@ async def run_pm_job(
             data_source=snapshot.provenance.model_dump(mode="json"),
         )
         result: dict[str, Any] = {
+            **payload,
             "execution_plan": execution_plan,
             "specialist_errors": specialist_errors,
             "source_provenance": snapshot.provenance.model_dump(mode="json"),
+            "project_input_status": project_data.get("project_input_status", "unknown"),
+            "assessment_status": assessment_status,
+            "readiness_status": readiness_status,
+            "action_status": action_status,
             "requires_approval": require_approval,
             "proposed_actions": {
                 "inventory_orders": inventory_data.get("recommended_orders", []),
@@ -100,9 +129,26 @@ async def run_pm_job(
             "dispatch_baseline": baseline,
             "dispatch_baseline_markdown": baseline["reports"]["markdown"],
             "dispatch_baseline_json": baseline["reports"]["json"],
-            **payload,
         }
-        if require_approval:
+        if assessment_status == "failed":
+            _set_job(
+                jobs,
+                job_id,
+                status="FAILED",
+                progress=1.0,
+                details="Assessment failed; no proposals are approval-ready.",
+                result=result,
+            )
+        elif assessment_status == "partial":
+            _set_job(
+                jobs,
+                job_id,
+                status="AWAITING_APPROVAL",
+                progress=1.0,
+                details="Partial assessment requires review; no proposal is approval-ready.",
+                result=result,
+            )
+        elif require_approval:
             _set_job(jobs, job_id, status="AWAITING_APPROVAL", progress=1.0, details="Read-only proposals await review.", result=result)
         else:
             result["execution_results"] = _record_unexecuted_actions(result)
@@ -139,6 +185,31 @@ def _record_unexecuted_actions(result: dict[str, Any]) -> dict[str, Any]:
         "ar_reminders": len(proposed["ar_reminders"]),
         "message": "No orders were placed and no reminders were sent.",
     }
+
+
+def _assessment_status(
+    *,
+    source_status: str,
+    project_input_status: str,
+    readiness_status: str,
+    specialist_errors: list[dict[str, Any]],
+    completed_specialists: set[str],
+) -> Literal["complete", "partial", "failed"]:
+    """Keep source, readiness, assessment, and action states independent.
+
+    Parts readiness is required for a dispatch assessment. Other specialist or
+    plan failures preserve the useful outputs but make the assessment partial.
+    """
+    if "parts_availability_checker" not in completed_specialists:
+        return "failed"
+    if (
+        specialist_errors
+        or source_status == "unavailable"
+        or project_input_status == "unavailable"
+        or readiness_status == "unknown"
+    ):
+        return "partial"
+    return "complete"
 
 
 def _set_job(

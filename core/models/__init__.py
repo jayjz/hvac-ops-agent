@@ -16,6 +16,7 @@ from .parts_schemas import (
     JobPartsRequest,
     ReorderRecommendation,
     SourceProvenance,
+    SourceReadResult,
 )
 
 __all__ = [
@@ -31,4 +32,5 @@ __all__ = [
     "JobPartsRequest",
     "ReorderRecommendation",
     "SourceProvenance",
+    "SourceReadResult",
 ]

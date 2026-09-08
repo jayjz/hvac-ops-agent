@@ -49,8 +49,8 @@ class PartsAvailabilityCheckerAgent(BaseAgent):
         recommendations: list[ReorderRecommendation] = []
         for sku, quantity_required in sorted(required.items()):
             item = available.get(sku)
-            on_hand = item.quantity if item is not None else 0
-            shortage = max(quantity_required - on_hand, 0)
+            on_hand = item.quantity if item is not None else None
+            shortage = max(quantity_required - on_hand, 0) if on_hand is not None else None
             checks.append(
                 {
                     "sku": sku,
@@ -58,7 +58,14 @@ class PartsAvailabilityCheckerAgent(BaseAgent):
                     "on_hand_quantity": on_hand,
                     "shortage_quantity": shortage,
                     "jobs": required_jobs[sku],
-                    "status": "ready" if shortage == 0 else "shortage",
+                    "stock_status": "known" if item is not None else "unknown",
+                    "status": (
+                        "unknown_inventory"
+                        if shortage is None
+                        else "ready"
+                        if shortage == 0
+                        else "shortage"
+                    ),
                 }
             )
             if shortage:
@@ -68,13 +75,17 @@ class PartsAvailabilityCheckerAgent(BaseAgent):
                         quantity=shortage,
                         reason="job_requirements_exceed_stock_on_hand",
                         priority="high",
-                        estimated_cost=round(shortage * (item.unit_cost if item else 0), 2),
+                        estimated_cost=(
+                            round(shortage * item.unit_cost, 2)
+                            if item is not None and item.unit_cost is not None
+                            else None
+                        ),
                     )
                 )
 
         readiness_status: Literal["ready", "blocked", "unknown"] = (
             "unknown"
-            if jobs_with_unknown_bom
+            if jobs_with_unknown_bom or any(check["status"] == "unknown_inventory" for check in checks)
             else "blocked"
             if recommendations
             else "ready"

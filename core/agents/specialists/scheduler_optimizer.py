@@ -1,4 +1,4 @@
-"""Deterministic task sequencing; it does not claim route optimization."""
+"""Deterministic task sequencing; it is not route or schedule optimization."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class SchedulerOptimizerAgent(BaseAgent):
             success=True,
             data={
                 "optimized_schedule": {
-                    "method": "sequential_fixture_schedule",
+                    "method": "sequential_project_schedule",
                     "tasks": tasks,
                     "duration_days": start_day,
                     "critical_path": [task["task"] for task in tasks],

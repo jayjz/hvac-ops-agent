@@ -12,7 +12,8 @@ Originally built for the **Google Cloud Rapid Agent Hackathon 2026**. This is a 
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-Live demo (when available): https://hvacforge.streamlit.app/
+No hosted instance is asserted by this repository. Run the local, read-only
+demo using the verified startup path below.
 
 ---
 
@@ -26,7 +27,7 @@ python -m venv venv
 # Windows: .\venv\Scripts\Activate.ps1
 source venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements.lock
 streamlit run app.py
 ```
 
@@ -50,7 +51,9 @@ The fixture is not live operational data. Jobs without explicit part requirement
 
 ### Technician Dispatch view
 
-After a run, open the **Technician Dispatch** tab for a field-oriented workflow: prioritized stops, staged parts checklist, field risks, and **Export Offline JSON** for zero-signal use.
+After a run, the **Technician Dispatch** tab displays the fixture-derived
+baseline and can export offline JSON. It is not a verified technician-departure
+workflow or a record of live vehicle inventory.
 
 Related focused tool: **[truck-ready-hvac](https://github.com/jayjz/truck-ready-hvac)** — pure pre-departure parts checklist engine with offline JSON/PDF export.
 
@@ -70,7 +73,7 @@ Lead Architect Agent
         +-- AR Collector
         |
         v
-MongoDB (optional)  or  Synthetic Fallback
+Explicitly selected Mongo source or synthetic fixture
         |
         v
 Executive report + exports + AR review queue
@@ -84,17 +87,19 @@ Human-in-the-loop is required for irreversible actions.
 
 - **Frontend:** Streamlit dashboard
 - **Agents:** Lead architect + inventory / risk / scheduling / AR specialists
-- **Data:** MongoDB live mode + synthetic fallback
-- **Analysis:** Pandas, Matplotlib, PuLP
+- **Data:** explicitly selected Mongo read or synthetic fixture
+- **Analysis:** Pandas, Matplotlib
 - **Deployment:** Docker Compose support
 
 ---
 
-## Phase 1 Status
+## Recovery Status
 
-**Done:** Polished Streamlit demo, Live Mongo healthcheck, synthetic fallback, agent trace, AR approval controls, export grouping, technician dispatch view, offline JSON export path.
-
-**Next:** Richer seeded demo data, hosted demo reliability, deeper Mongo writeback, expanded technician optimization.
+M0.1 establishes a deterministic, read-only baseline with explicit source,
+assessment, readiness, and action status. It does not establish live Mongo
+reliability, technician departure readiness, purchases, messages, QuickBooks
+synchronization, routing optimization, or hosted-demo availability. See
+`docs/CLAIMS.md` for executed evidence and limitations.
 
 ---
 

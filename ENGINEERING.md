@@ -1,7 +1,7 @@
 # HVAC OpsForge — Engineering and Verification Contract
 
 ## Source of truth
-The live repository and tests are the implementation evidence. `docs/PROJECT.md` defines product intent; `docs/ROADMAP.md` defines milestone boundaries; `docs/plans/active.md` records current execution. Historical logs and architecture JSON are useful evidence, not proof of current operation.
+The live repository and tests are the implementation evidence. `PROJECT.md` defines product intent; `ROADMAP.md` defines milestone boundaries; `ENGINEERING.md` defines this contract; `docs/plans/active.md` records current execution; and `docs/CLAIMS.md` is the authoritative claim ledger. Historical logs and architecture JSON are useful evidence, not proof of current operation.
 
 ## Architecture and contracts
 Keep domain logic independent of Streamlit, FastAPI, MongoDB, and LLM clients. Use typed boundary models and explicit serialization. Choose a single canonical implementation for each specialist. Registry registration must validate supported capabilities and constructor contracts. An LLM plan is validated against a known allowlist and actual data dependencies; it cannot invent executable tool names or silently add default work.

@@ -35,10 +35,21 @@ class LeadArchitect(BaseAgent):
         )
 
     def _ingest_project(self, project_path: str | None) -> Dict[str, Any]:
-        if not project_path or not Path(project_path).exists():
-            return self._synthetic_project_data()
+        if not project_path:
+            return self._synthetic_project_data(project_input_status="not_provided")
 
-        root = Path(project_path)
+        candidate = Path(project_path)
+        if not candidate.exists():
+            return {
+                "source": project_path,
+                "synthetic": False,
+                "project_input_status": "unavailable",
+                "error": f"Project input does not exist: {project_path}",
+                "files": [],
+                "schedule": [],
+            }
+
+        root = candidate
         files: List[Dict[str, Any]] = []
         for path in self._iter_supported_files(root):
             try:
@@ -47,9 +58,21 @@ class LeadArchitect(BaseAgent):
                 self.logger.warning("Could not ingest %s: %s", path, exc)
 
         if not files:
-            return self._synthetic_project_data()
+            return {
+                "source": str(root),
+                "synthetic": False,
+                "project_input_status": "unavailable",
+                "error": "Project input contains no supported files.",
+                "files": [],
+                "schedule": [],
+            }
 
-        return {"source": str(root), "files": files, "synthetic": False}
+        return {
+            "source": str(root),
+            "files": files,
+            "synthetic": False,
+            "project_input_status": "available",
+        }
 
     def _iter_supported_files(self, root: Path) -> Iterable[Path]:
         supported = {".txt", ".md", ".csv", ".xlsx", ".xlsm", ".pdf"}
@@ -91,10 +114,11 @@ class LeadArchitect(BaseAgent):
         text = "\n".join(page.extract_text() or "" for page in reader.pages)
         return {"path": str(path), "type": "pdf", "content": text[:12000]}
 
-    def _synthetic_project_data(self) -> Dict[str, Any]:
+    def _synthetic_project_data(self, *, project_input_status: str = "selected") -> Dict[str, Any]:
         return {
-            "source": "synthetic",
+            "source": "synthetic_project_fixture",
             "synthetic": True,
+            "project_input_status": project_input_status,
             "files": [
                 {
                     "path": "synthetic_scope.md",
@@ -142,28 +166,28 @@ class LeadArchitect(BaseAgent):
             {
                 "id": "REQ-001",
                 "specialist": "requirements",
-                "objective": f"Extract and validate scope: {goal_text}",
+                "objective": f"Record deterministic baseline scope: {goal_text}",
                 "inputs": ["project_data"],
                 "expected_output": "requirements_register",
             },
             {
                 "id": "RISK-001",
                 "specialist": "risk",
-                "objective": "Forecast PM delivery, safety, procurement, and cost risks.",
+                "objective": "Record deterministic PM delivery, safety, procurement, and data-quality risks.",
                 "inputs": ["project_data", "requirements_register"],
                 "expected_output": "risk_register",
             },
             {
                 "id": "SCH-001",
                 "specialist": "scheduler",
-                "objective": "Optimize task sequence and identify critical path.",
+                "objective": "Sequence the supplied fixture tasks and identify the resulting path.",
                 "inputs": ["project_data", "risk_register"],
                 "expected_output": "optimized_schedule",
             },
             {
                 "id": "RPT-001",
                 "specialist": "ar_collector",
-                "objective": "Generate AR collection actions and operations summary.",
+                "objective": "Generate read-only AR follow-up proposals and an operations summary.",
                 "inputs": [
                     "requirements_register",
                     "risk_register",

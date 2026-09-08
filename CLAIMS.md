@@ -1,10 +1,21 @@
 # HVAC OpsForge — Claims and Evidence Ledger
 
-Status: initial audit ledger. Source references are from the September 8, 2026 Repomix. These are source observations, not executed verification.
+Status: historical root-level audit snapshot. Source references are from the
+September 8, 2026 Repomix. These are source observations, not executed
+verification. The authoritative current ledger is `docs/CLAIMS.md`.
+
+## Current M0.1 status — September 8, 2026
+
+`docs/CLAIMS.md` records the completed local M0.1 gates: 33 pytest cases,
+Ruff, mypy, compilation, an isolated Python 3.11 locked install, and
+local-only FastAPI/Streamlit smoke checks. It also records the remaining
+limits: no live Mongo, supplier, truck-stock, reservation, BOM, routing,
+external action, hosted deployment, or remote CI verification. This historical
+snapshot is retained for audit and must not override that evidence.
 
 ## M0 execution update — September 8, 2026
 
-The current detailed ledger is [`docs/CLAIMS.md`](docs/CLAIMS.md). Local M0
+The current detailed ledger is [`docs/CLAIMS.md`](docs/CLAIMS.md). Historical M0
 verification ran `python -m pytest tests/ -q --basetemp .pytest-work` (21
 passed), `ruff check .` (passed), `mypy core tests --config-file mypy.ini`
 (passed), and compilation (exit 0). This verifies the deterministic fixture

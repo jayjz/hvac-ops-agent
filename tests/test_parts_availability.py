@@ -36,7 +36,7 @@ async def test_parts_checker_calculates_shortage_from_requirement_and_on_hand_st
     )
 
     assert result.data["readiness_status"] == "blocked"
-    assert result.data["checks"] == [{"sku": "FILTER-01", "required_quantity": 3, "on_hand_quantity": 2, "shortage_quantity": 1, "jobs": ["JOB-01"], "status": "shortage"}]
+    assert result.data["checks"] == [{"sku": "FILTER-01", "required_quantity": 3, "on_hand_quantity": 2, "shortage_quantity": 1, "jobs": ["JOB-01"], "stock_status": "known", "status": "shortage"}]
     assert result.data["recommendations"][0]["quantity"] == 1
 
 

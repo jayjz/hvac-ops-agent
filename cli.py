@@ -131,7 +131,7 @@ def modernize(repo_url, goals, branch, dry_run):
     "--project-path",
     type=click.Path(exists=True, readable=True),
     default=None,
-    help="Optional local folder or file containing PM artifacts. Uses synthetic data when omitted.",
+    help="Optional local folder or file containing PM artifacts. Selects the synthetic fixture when omitted.",
 )
 @click.option(
     "--goals",
@@ -153,7 +153,7 @@ def forge_pm(project_path, goals):
 
     console.print("[bold blue]Starting AgentForge PM[/bold blue]")
     console.print(
-        f"   [cyan]Project Path:[/cyan] {project_path or 'synthetic fallback'}"
+        f"   [cyan]Project Path:[/cyan] {project_path or 'synthetic fixture selected'}"
     )
     console.print(f"   [cyan]Goals:[/cyan] {', '.join(goals)}")
     result = {}

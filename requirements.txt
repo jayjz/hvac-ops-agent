@@ -1,25 +1,16 @@
-# Core
-python-dotenv>=1.0.0
-PyYAML>=6.0
-pymongo>=4.6.0
-pydantic>=2.0.0          # Critical for Phase 9 pure models
-
-# System & Tools
-gitpython>=3.1.0
-rich>=13.0.0
-click>=8.0.0
-
-# Async & HTTP
-aiohttp>=3.8.0           # Already present — keep for OSRM + future
-
-# API Server
-fastapi>=0.100.0
-uvicorn[standard]>=0.22.0
-
-# PM Agent Tooling
-streamlit>=1.35.0
-pandas>=2.0.0
-openpyxl>=3.1.0
-pulp>=2.7.0
-matplotlib>=3.7.0
-pypdf>=4.0.0
+# Direct runtime dependencies. Install requirements.lock for the reproducible
+# Python 3.11 environment used by CI, Docker, and the documented startup path.
+python-dotenv==1.2.3
+PyYAML==6.0.3
+pymongo==4.18.0
+pydantic==2.13.5
+GitPython==3.1.62
+rich==15.0.0
+click==8.5.0
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+streamlit==1.63.0
+pandas==3.0.5
+openpyxl==3.1.5
+matplotlib==3.11.1
+pypdf==6.18.0

@@ -77,7 +77,7 @@ def build_gantt_chart_png(schedule_df: pd.DataFrame) -> bytes | None:
         )
         
         ax.set_xlabel("Project Day", color=THEME["text_secondary"], fontweight="bold")
-        ax.set_title("Optimized Baseline Schedule", color=THEME["text_primary"], pad=15, fontweight="bold")
+        ax.set_title("Sequential Baseline Schedule", color=THEME["text_primary"], pad=15, fontweight="bold")
         
         _apply_dark_theme(ax, fig)
         ax.invert_yaxis()

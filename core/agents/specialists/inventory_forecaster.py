@@ -25,7 +25,11 @@ class InventoryForecasterAgent(BaseAgent):
                         "sku": item.sku,
                         "part_name": item.name,
                         "quantity": shortfall,
-                        "estimated_cost": round(shortfall * item.unit_cost, 2),
+                        "estimated_cost": (
+                            round(shortfall * item.unit_cost, 2)
+                            if item.unit_cost is not None
+                            else None
+                        ),
                         "urgency": "high" if item.quantity == 0 else "medium",
                         "reason": "quantity_below_reorder_point",
                     }
