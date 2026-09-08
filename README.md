@@ -4,7 +4,7 @@
 
 Turns fragmented service operations data into a usable dispatch baseline. A lead architect agent coordinates specialists for inventory forecasting, scheduling, accounts receivable follow-up, and operational risk analysis — with explicit human review before action.
 
-Originally built for the **Google Cloud Rapid Agent Hackathon 2026**. This is a **Phase 1 demo** with a polished Streamlit interface, robust synthetic data fallback, optional Live MongoDB, agent trace visibility, AR approval controls, and exportable reports.
+Originally built for the **Google Cloud Rapid Agent Hackathon 2026**. This is a recovery-stage, read-only demonstration. It runs an explicit synthetic fixture or an explicitly selected Mongo read, labels source availability, and produces proposals only.
 
 **Not a production system.** It is a working demonstration of multi-agent ops workflows grounded in real HVAC constraints.
 
@@ -27,13 +27,14 @@ python -m venv venv
 source venv/bin/activate
 
 pip install -r requirements.txt
-streamlit run streamlit_app.py
+streamlit run app.py
 ```
 
-1. Leave **Live Mongo** disabled for the instant synthetic demo.
-2. Click **Use Synthetic HVAC Data** / **Load Demo Company**.
-3. Click **Run Multi-Agent Dispatch**.
-4. Review KPI metrics, agent trace, dispatch board, inventory, AR queue, and exports.
+1. Leave **Enable Live MongoDB Pipeline** disabled to select the fixture at `memory/demo_data.json`.
+2. Click **Execute Multi-Agent Dispatch**.
+3. Review the explicit provenance and read-only proposals.
+
+The fixture is not live operational data. Jobs without explicit part requirements are reported as **unknown**, not ready. This M0 path does not place orders, send reminders, synchronize QuickBooks, or measure ROI, savings, downtime, or route efficiency.
 
 ---
 
@@ -42,10 +43,10 @@ streamlit run streamlit_app.py
 - Coordinates a multi-agent workflow from business goals to operating plan
 - Builds a requirements register from uploaded artifacts or synthetic HVAC scope
 - Flags delivery, procurement, controls, budget, scheduling, and AR risks
-- Produces an optimized schedule baseline and critical path summary
-- Identifies overdue invoices and supports approve/reject review
+- Produces a deterministic fixture task sequence and critical-path summary
+- Identifies overdue invoices as read-only follow-up proposals
 - Exports report packages, Markdown summaries, CSV tables, and risk charts
-- Uses Live MongoDB when available and a deterministic synthetic fallback when not
+- Keeps synthetic fixture, available live Mongo, and unavailable live Mongo distinct
 
 ### Technician Dispatch view
 

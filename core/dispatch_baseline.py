@@ -89,7 +89,11 @@ async def build_dispatch_baseline(
     memory: Dict[str, Any] = {}
     selected_mongo = mongo_tools if mongo_tools is not None else mongodb_tools
     mongo = selected_mongo if use_mongo else None
-    common = {"config_path": config_path, "memory": memory, "tools": {"mongodb": mongo}}
+    common: Dict[str, Any] = {
+        "config_path": config_path,
+        "memory": memory,
+        "tools": {"mongodb": mongo},
+    }
 
     architect = LeadArchitect(**common)
     architect_result = await architect.run(context)
@@ -168,9 +172,9 @@ def assemble_dispatch_baseline(
     risk_data: Dict[str, Any],
     schedule_data: Dict[str, Any],
     ar_data: Dict[str, Any],
-    data_source: str,
+    data_source: Any,
 ) -> Dict[str, Any]:
-    """Normalize specialist outputs into the investor-facing Dispatch Baseline."""
+    """Normalize specialist outputs into a read-only, evidence-labelled baseline."""
 
     requirements = build_requirements_register(goals, project_data, inventory_data)
     schedule = normalize_schedule(schedule_data.get("optimized_schedule", {}), project_data)
@@ -201,8 +205,8 @@ def assemble_dispatch_baseline(
             "high_risk_count": sum(1 for risk in risks if risk["severity"] == "High"),
             "planned_duration_days": schedule.get("duration_days"),
             "critical_path": schedule.get("critical_path", []),
-            "ar_recovery_opportunity": roi_summary["ar_recovery_opportunity"],
-            "estimated_roi": roi_summary["estimated_roi"],
+            "ar_outstanding_balance": roi_summary["ar_outstanding_balance"],
+            "value_measurement_status": roi_summary["status"],
         },
         "requirements_register": requirements,
         "risk_register": risks,
@@ -473,34 +477,14 @@ def build_roi_summary(
     ar_queue: List[Dict[str, Any]],
     inventory_orders: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Estimate Dispatch Baseline ROI with transparent assumptions."""
+    """Expose observable amounts without converting assumptions into ROI claims."""
 
+    del requirements, risks, schedule, inventory_orders
     ar_total = sum(_safe_float(item.get("amount"), 0) for item in ar_queue)
-    high_risks = [risk for risk in risks if risk.get("severity") == "High"]
-    duration = _safe_float(schedule.get("duration_days"), 0)
-    avoided_delay_days = min(max(duration * 0.08, len(high_risks) * 1.5), 10)
-    avoided_delay_cost = avoided_delay_days * 1850
-    ar_recovery = ar_total * 0.35
-    margin_protection = sum(_safe_float(risk.get("score"), 0) for risk in high_risks) * 7500
-    inventory_working_capital = len(inventory_orders) * 650
-    estimated_value = ar_recovery + avoided_delay_cost + margin_protection + inventory_working_capital
-    implementation_cost = max(3500.0, len(requirements) * 225.0)
-    roi = (estimated_value - implementation_cost) / implementation_cost
     return {
-        "ar_recovery_opportunity": round(ar_total, 2),
-        "expected_ar_recovery": round(ar_recovery, 2),
-        "avoided_delay_days": round(avoided_delay_days, 1),
-        "avoided_delay_cost": round(avoided_delay_cost, 2),
-        "margin_protection": round(margin_protection, 2),
-        "inventory_working_capital": round(inventory_working_capital, 2),
-        "estimated_value": round(estimated_value, 2),
-        "implementation_cost": round(implementation_cost, 2),
-        "estimated_roi": round(roi, 2),
-        "assumptions": [
-            "35% of overdue AR is recoverable through prioritized follow-up.",
-            "Critical-path visibility avoids 8% of baseline schedule delay, capped at 10 days.",
-            "High moat-exposure risks carry measurable gross margin protection value.",
-        ],
+        "status": "not_measured",
+        "ar_outstanding_balance": round(ar_total, 2),
+        "limitation": "No ROI, savings, downtime, or recovery outcome was measured.",
     }
 
 
@@ -522,7 +506,7 @@ def recommend_actions(
         actions.append(f"Assign an owner to top moat risk: {top['risk']} ({top['porter_force']}).")
     if ar_queue:
         actions.append(f"Start AR follow-up with {ar_queue[0]['customer']} for ${ar_queue[0]['amount']:,.2f}.")
-    actions.append(f"Track estimated ROI of {roi_summary['estimated_roi']}x against value assumptions each week.")
+    actions.append("Record actual outcomes against a defined baseline before making value claims.")
     if len(requirements) > 6:
         actions.append("Use requirement owners to convert baseline findings into accountable weekly actions.")
     return actions
@@ -544,8 +528,8 @@ def render_dispatch_baseline_markdown(baseline: Dict[str, Any]) -> str:
         f"- Requirements: {summary['requirements_count']}",
         f"- High risks: {summary['high_risk_count']}",
         f"- Planned duration: {summary['planned_duration_days']} days",
-        f"- AR recovery opportunity: ${summary['ar_recovery_opportunity']:,.2f}",
-        f"- Estimated ROI: {summary['estimated_roi']}x",
+        f"- Outstanding overdue AR balance: ${summary['ar_outstanding_balance']:,.2f}",
+        f"- Value measurement: {summary['value_measurement_status']}",
         "",
         "## Recommended Actions",
         "",
@@ -564,14 +548,12 @@ def render_dispatch_baseline_markdown(baseline: Dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## ROI Assumptions",
+            "## Value-claim limitation",
             "",
-            f"- Expected AR recovery: ${roi['expected_ar_recovery']:,.2f}",
-            f"- Avoided delay cost: ${roi['avoided_delay_cost']:,.2f}",
-            f"- Margin protection: ${roi['margin_protection']:,.2f}",
+            f"- Status: {roi['status']}",
+            f"- {roi['limitation']}",
         ]
     )
-    lines.extend(f"- {assumption}" for assumption in roi["assumptions"])
     return "\n".join(lines)
 
 

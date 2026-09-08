@@ -1,120 +1,221 @@
-# Cybersecurity / Secrets (Phase 5+6 hardening - block all potential leaks per brutal review)
+@'
+# =============================================================================
+# HVAC OpsForge — Git Ignore Policy
+# =============================================================================
+# Keep source, tests, documentation, and reproducible configuration in Git.
+# Exclude secrets, local environments, generated data, caches, and exports.
+# Gitignore is not a substitute for secret scanning or access controls.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Secrets and local configuration
+# -----------------------------------------------------------------------------
 .env
 .env.*
-*.env
-secrets*
-credentials*
+!.env.example
+!.env.sample
+!.env.template
+
 *.pem
 *.key
 *.p12
 *.pfx
-*.crt
-# Logs and execution outputs (auto-logs are in ~/.hermes/)
-*.log
-logs/
-execution_logs/
-*.log.md
+*.jks
+*.keystore
+*.kdbx
+*.asc
 
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.ppk
 
+credentials.json
+credentials*.json
+service-account*.json
+service_account*.json
+secrets.json
+secrets.yaml
+secrets.yml
+secrets.toml
+secrets.txt
+*.secrets.json
 
-_archive/
-# Python bytecode and environments
+# Local cloud and infrastructure credentials
+.aws/
+.azure/
+.gcloud/
+.config/gcloud/
+.kube/
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+*.tfvars.json
+crash.log
+
+# -----------------------------------------------------------------------------
+# Python environments and caches
+# -----------------------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+.conda/
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
-.venv/
-env/
-ENV/
-# OS and IDE
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
+*.so
+.Python
+
+.pytest_cache/
+.pytest-work/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+test-results/
+
+# Packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+wheels/
+*.whl
+
+# -----------------------------------------------------------------------------
+# Editor and operating-system files
+# -----------------------------------------------------------------------------
 .vscode/
 .idea/
-# MongoDB / DB dumps
-*.dump
-*.bson
-dump/
-# Streamlit / temp
-.streamlit/
-.streamlit/*
-**/.streamlit/secrets.toml
-# Jupyter / Data
-.ipynb_checkpoints/
-*.ipynb
-# ML / Data files (if you add models later)
-*.pkl
-*.joblib
-*.h5
-*.onnx
-models/
-data/
-# Test outputs
-.coverage
-htmlcov/
-.tox/
-.pytest_cache/
-.ruff_cache/
-# Docker / Build artifacts
-*.dockerignore
-__pycache__
-*.egg-info/
-dist/
-build/
-# OpenAI / API keys (extra safe)
-*.key
-api_key*
-openai_key*
-# Local development databases / caches
-*.sqlite3
-*.db
-*.sqlite
-# OS specific
-[Tt]humbs.db
-[Tt]humbs.db:Zone.Identifier
-# Python
-venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-*.egg-info/
-dist/
-build/
-# Environment secrets
-.env
-*.env
-.env.*
-secrets/
-credentials.json
-config/secrets/*
-# Logs & temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# -----------------------------------------------------------------------------
+# Logs, temporary files, and local runtime state
+# -----------------------------------------------------------------------------
 *.log
-execution_logs/
+logs/
 tmp/
 temp/
-# IDE / Editors
-.vscode/
-.idea/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.orig
 *.swp
-*.swo
-# OS
-.DS_Store
-Thumbs.db
-# Mongo / Data
-*.mongo
-dump/
+
+# Streamlit local configuration and credentials
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+
+# -----------------------------------------------------------------------------
+# Local databases, backups, and generated datasets
+# -----------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.bson
+*.dump
+*.archive
+
+backups/
+dumps/
+db-backups/
+mongo-data/
 mongodb-data/
-# Hermes / Agent artifacts
-~/.hermes/
-*.hermes
-PROJECT_MEMORY.md  # Optional: keep local-only if sensitive
-# Do not track any credential placeholders or test data with real keys
-# Verified: no MONGO_URI values, API keys, or passwords in tracked source (grep returned only env calls/comments)
-hvac_scaffold.tar.gz
-hvac_scaffold.tar.gz
-hvac_scaffold.tar.gz
-hvac_ops_snapshot.tar.gz
+redis-data/
+data/private/
+data/raw/
+data/exports/
+exports/
+downloads/
+uploads/
+
+# Keep intentional, reviewed demo fixtures in Git.
+# Do not ignore memory/demo_data.json or source-controlled seed scripts.
+
+# -----------------------------------------------------------------------------
+# Repomix and AI context exports
+# -----------------------------------------------------------------------------
+repomix-output.*
+repomix-*.xml
+repomix-*.json
+repomix-*.md
+repomix-*.txt
+*.repomix.xml
+
+# -----------------------------------------------------------------------------
+# Generated reports and local artifacts
+# -----------------------------------------------------------------------------
+artifacts/
+reports/generated/
+output/
+outputs/
+*.prof
+*.pstats
+*.trace
+
+# -----------------------------------------------------------------------------
+# Frontend / Node tooling, if introduced later
+# -----------------------------------------------------------------------------
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# -----------------------------------------------------------------------------
+# Container and local orchestration overrides
+# -----------------------------------------------------------------------------
+docker-compose.override.yml
+compose.override.yml
+
+# -----------------------------------------------------------------------------
+# Security tooling — local findings and scanner caches
+# -----------------------------------------------------------------------------
+.semgrep/
+.bandit/
+.trivy/
+.grype/
+.snyk/
+.nuclei/
+.nuclei-templates/
+.nmap/
+.scan-cache/
+security-reports/
+scan-results/
+
+# -----------------------------------------------------------------------------
+# Local agent state
+# -----------------------------------------------------------------------------
+.codex/
+.claude/
+.cursor/
+.hermes/
+.agent-state/
+'@ | Set-Content -Path .gitignore -Encoding utf8

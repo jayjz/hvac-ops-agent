@@ -1,5 +1,4 @@
 # core/state_manager.py
-from typing import Any
 import streamlit as st
 
 def initialize_app_state() -> None:

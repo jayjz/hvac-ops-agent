@@ -31,7 +31,8 @@ def build_risk_chart_png(risks_df: pd.DataFrame) -> bytes | None:
     """
     Renders risk chart as raw PNG bytes for UI stability and ZIP exports.
     """
-    if risks_df.empty: return None
+    if risks_df.empty:
+        return None
 
     try:
         plot_df = risks_df.sort_values("score", ascending=True)
@@ -60,7 +61,8 @@ def build_gantt_chart_png(schedule_df: pd.DataFrame) -> bytes | None:
     Renders Gantt chart as raw PNG bytes. 
     Prevents Streamlit serialization crashes associated with returning plt.Figure.
     """
-    if schedule_df.empty: return None
+    if schedule_df.empty:
+        return None
 
     try:
         frame = schedule_df.sort_values("start_day", ascending=True).copy()

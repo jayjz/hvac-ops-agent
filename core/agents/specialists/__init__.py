@@ -21,8 +21,6 @@ def register_specialist(name: str):
     def decorator(cls: Type[BaseAgent]) -> Type[BaseAgent]:
         if issubclass(cls, BaseAgent):
             SPECIALISTS[name] = cls
-            if not hasattr(cls, "name") or not cls.name:
-                setattr(cls, "name", name)
         return cls
 
     return decorator

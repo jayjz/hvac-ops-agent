@@ -3,14 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import json
-import os
-import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
-
-from dotenv import load_dotenv
-from openai import AsyncOpenAI
 
 from core.agents.base import AgentContext, AgentResult, BaseAgent
 
@@ -20,12 +14,6 @@ class LeadArchitect(BaseAgent):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(name="lead_architect", **kwargs)
-        load_dotenv()
-        self.client = (
-            AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-            if os.getenv("OPENAI_API_KEY")
-            else None
-        )
 
     async def execute(
         self, context: AgentContext, payload: Dict[str, Any]
@@ -145,53 +133,7 @@ class LeadArchitect(BaseAgent):
     async def _create_plan(
         self, project_data: Dict[str, Any], goals: List[str]
     ) -> List[Dict[str, Any]]:
-        # SAFETY NET: Return fallback if offline or no API key
-        if self.client is None:
-            return self._fallback_plan(goals)
-
-        # STRICT PROMPT: Demanding a JSON object (required for response_format mode)
-        prompt = {
-            "role": "system",
-            "content": (
-                "You are the Lead Architect for AgentForge PM. "
-                "Output ONLY a raw JSON object containing a single key 'execution_plan' which holds a list of tasks. "
-                "Do not include Markdown backticks, conversational text, or explanations. "
-                "Format: {\"execution_plan\": [{\"id\": \"REQ-001\", \"specialist\": \"requirements\", \"objective\": \"...\", \"inputs\": [], \"expected_output\": \"...\"}]}"
-            ),
-        }
-        user = {
-            "role": "user",
-            "content": json.dumps(
-                {"goals": goals, "project_data": project_data}, default=str
-            )[:30000],
-        }
-        try:
-            # API ENFORCEMENT: Force valid JSON object generation
-            response = await self.client.chat.completions.create(
-                model=self.model_name(),
-                messages=[prompt, user],
-                temperature=0.2,
-                response_format={"type": "json_object"}
-            )
-            content = response.choices[0].message.content or "{}"
-            
-            # REGEX SANITIZATION: Clean rogue Markdown wrappers before parsing
-            clean_content = re.sub(
-                r'^```(?:json)?\s*|\s*```$', 
-                '', 
-                content.strip(), 
-                flags=re.IGNORECASE | re.MULTILINE
-            )
-            
-            parsed = json.loads(clean_content)
-            plan = parsed.get("execution_plan", [])
-            
-            if isinstance(plan, list) and len(plan) > 0:
-                return plan
-                
-        except Exception as exc:
-            self.logger.warning("LLM planning failed, using fallback plan: %s", exc)
-            
+        del project_data
         return self._fallback_plan(goals)
 
     def _fallback_plan(self, goals: List[str]) -> List[Dict[str, Any]]:
@@ -228,5 +170,12 @@ class LeadArchitect(BaseAgent):
                     "optimized_schedule",
                 ],
                 "expected_output": "pm_report",
+            },
+            {
+                "id": "PARTS-001",
+                "specialist": "parts_availability_checker",
+                "objective": "Calculate job readiness from explicit requirements and stock on hand.",
+                "inputs": ["operations_snapshot"],
+                "expected_output": "readiness_status",
             },
         ]

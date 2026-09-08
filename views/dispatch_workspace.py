@@ -7,7 +7,6 @@
 
 import streamlit as st
 import pandas as pd
-import json
 
 from utils.engine import execute_pm_run
 # [P0 FIX] Updated imports to match the new raw byte generation functions in charts.py
@@ -36,9 +35,9 @@ def render_dispatch_workspace() -> None:
         st.session_state["live_mongo_enabled"] = live_mongo
         
         if live_mongo:
-            st.success("Connected: Agents will read/write to hvac_ops database.")
+            st.info("Live Mongo selected. The assessment reports source availability and performs no writes.")
         else:
-            st.info("Synthetic Fallback: Using demo_data.json.")
+            st.info("Synthetic fixture selected: memory/demo_data.json. It is labeled synthetic in the result.")
             
     with setup_col2:
         st.subheader("Analysis Goals")
@@ -124,7 +123,7 @@ def _render_executive_tabs(result: dict) -> None:
             if baseline_data:
                 qb_bytes = build_quickbooks_xlsx(baseline_data)
                 st.download_button(
-                    label="📊 QuickBooks Sync (XLSX)",
+                    label="📊 Download accounting-format XLSX",
                     data=qb_bytes,
                     file_name="quickbooks_hvac_sync.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -172,7 +171,7 @@ def _render_executive_tabs(result: dict) -> None:
                 if isinstance(thought, str) and (thought.strip().startswith('{') or thought.strip().startswith('[')):
                     try:
                         st.json(thought)
-                    except:
+                    except (TypeError, ValueError):
                         st.text(thought)
                 else:
                     st.text(thought) # Fallback to text rendering

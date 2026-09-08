@@ -81,13 +81,13 @@ def test_assemble_dispatch_baseline_outputs_reports() -> None:
     assert baseline["requirements_register"]
     assert baseline["risk_register"][0]["porter_force"] == "Supplier power"
     assert baseline["ar_follow_up_queue"][0]["priority"] == "P1"
-    assert baseline["roi_summary"]["estimated_value"] > 0
+    assert baseline["roi_summary"]["status"] == "not_measured"
     assert "# HVAC OpsForge Dispatch Baseline" in baseline["reports"]["markdown"]
     assert '"report_type": "Dispatch Baseline"' in baseline["reports"]["json"]
     assert baseline["parts_order_queue"][0]["sku"] == "FILTER-01"
 
 
-def test_render_markdown_includes_actions_and_roi() -> None:
+def test_render_markdown_includes_actions_and_value_claim_limitation() -> None:
     baseline = {
         "generated_at": "2026-07-03T00:00:00Z",
         "data_source": "synthetic",
@@ -95,8 +95,8 @@ def test_render_markdown_includes_actions_and_roi() -> None:
             "requirements_count": 1,
             "high_risk_count": 1,
             "planned_duration_days": 10,
-            "ar_recovery_opportunity": 1000,
-            "estimated_roi": 1.5,
+            "ar_outstanding_balance": 1000,
+            "value_measurement_status": "not_measured",
         },
         "recommended_actions": ["Approve baseline."],
         "risk_register": [
@@ -117,18 +117,13 @@ def test_render_markdown_includes_actions_and_roi() -> None:
                 "days_overdue": 40,
             }
         ],
-        "roi_summary": {
-            "expected_ar_recovery": 350,
-            "avoided_delay_cost": 1850,
-            "margin_protection": 5000,
-            "assumptions": ["Assumption."],
-        },
+        "roi_summary": {"status": "not_measured", "limitation": "No outcomes measured."},
     }
 
     markdown = render_dispatch_baseline_markdown(baseline)
 
     assert "## Executive Summary" in markdown
-    assert "Estimated ROI: 1.5x" in markdown
+    assert "Value measurement: not_measured" in markdown
     assert "Approve baseline." in markdown
 
 
