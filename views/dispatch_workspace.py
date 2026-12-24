@@ -11,7 +11,7 @@ import pandas as pd
 from utils.engine import execute_pm_run
 # [P0 FIX] Updated imports to match the new raw byte generation functions in charts.py
 
-from ui.charts import build_risk_chart_png, build_gantt_chart_png
+from ui.charts import RiskFrameDefaults, build_risk_chart_png, build_gantt_chart_png
 from utils.exports import build_report_zip, build_quickbooks_xlsx
 
 def render_dispatch_workspace() -> None:
@@ -81,9 +81,14 @@ def _render_executive_tabs(result: dict) -> None:
     # Extract data from Orchestrator payload
     report = result.get("pm_report", {})
     req_df = pd.DataFrame(result.get("requirements_register", []))
-    risk_df = pd.DataFrame(result.get("risk_register", []))
     sched_df = pd.DataFrame(result.get("optimized_schedule", {}).get("tasks", []))
     baseline_data = result.get("dispatch_baseline", {})
+    # Risk items from specialists may omit the ranked 'severity' / 'score' fields.
+    risk_df = RiskFrameDefaults.fill_from_baseline(
+        pd.DataFrame(result.get("risk_register", [])),
+        baseline_data.get("risk_register", []),
+    )
+    risk_df = RiskFrameDefaults.with_severity(RiskFrameDefaults.with_score(risk_df))
 
     # [P0 FIX] Generate charts as raw bytes to avoid serialization issues
     risk_chart_bytes = build_risk_chart_png(risk_df)
@@ -99,7 +104,7 @@ def _render_executive_tabs(result: dict) -> None:
         
         m1, m2, m3 = st.columns(3)
         m1.metric("Requirements", len(req_df))
-        m2.metric("High Risks", len(risk_df[risk_df.get('severity') == 'High']) if not risk_df.empty else 0)
+        m2.metric("High Risks", int((risk_df["severity"] == "High").sum()) if not risk_df.empty else 0)
         m3.metric("Planned Duration", f"{report.get('planned_duration_days', 0)} Days")
         
         st.divider()
