@@ -1,66 +1,49 @@
 # views/ar_operations.py
+"""ThermalLedger Financial Ops (AR) view."""
+
 import streamlit as st
-import pandas as pd
+
+from ui.components import ArQueuePanel, PanelTitle, ShellHeader
+from ui.view_model import BaselineView, ProvenanceBadge
+
 
 def render_ar_operations() -> None:
-    """Renders the Accounts Receivable and cashflow operations dashboard."""
-    
-    st.markdown('<div class="section-kicker">Financial Operations</div>', unsafe_allow_html=True)
+    """Renders the Accounts Receivable follow-up queue."""
+    st.markdown('<div class="tl-kicker">Financial Operations</div>', unsafe_allow_html=True)
     st.title("AR Follow-up Queue")
-    
+
     result = st.session_state.get("pm_result")
-    
     if not result:
-        st.markdown('<div class="glass-card" style="padding: 2rem; text-align: center;">', unsafe_allow_html=True)
-        st.warning("No active baseline found. Please run the orchestrator in the Dispatch Workspace first.")
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.warning("No active baseline found. Run Execute Multi-Agent Dispatch in the Dispatch Workspace first.")
         return
 
-    invoices = result.get("overdue_invoices", [])
-    if not invoices:
-        st.success("Zero overdue invoices in the current baseline queue! 🎉")
-        return
+    ShellHeader.render_unavailable_warning(result)
+    queue = BaselineView.ar_queue(result)
+    capital = BaselineView.exposed_capital(result)
 
-    df = pd.DataFrame(invoices)
-    total_overdue = df['amount'].sum() if 'amount' in df.columns else 0
+    with st.container(border=True):
+        c1, c2, c3 = st.columns(3)
+        c1.markdown(
+            '<div class="tl-kpi-label">Total Exposed Capital</div>'
+            f'<div class="tl-kpi-value tl-mint">{BaselineView.money_label(capital) if capital is not None else "Unknown"}</div>',
+            unsafe_allow_html=True,
+        )
+        c2.markdown(
+            '<div class="tl-kpi-label">Overdue Invoices</div>'
+            f'<div class="tl-kpi-value">{len(queue) if not ProvenanceBadge.is_unavailable(result) else "Unknown"}</div>',
+            unsafe_allow_html=True,
+        )
+        decided = sum(
+            1 for row in queue if st.session_state.get(f"ar_decision_{row.get('invoice_id')}", "Pending") != "Pending"
+        )
+        c3.markdown(
+            '<div class="tl-kpi-label">Reviewed This Session</div>'
+            f'<div class="tl-kpi-value">{decided} / {len(queue)}</div>',
+            unsafe_allow_html=True,
+        )
 
-    st.markdown('<div class="glass-card" style="padding: 1.5rem; margin-bottom: 2rem;">', unsafe_allow_html=True)
-    st.metric("Total Exposed Capital", f"${total_overdue:,.2f}")
-    st.markdown('</div>', unsafe_allow_html=True)
-
-    st.subheader("Action Required")
-    
-    for idx, row in df.iterrows():
-        invoice_id = row.get("invoice_id", f"INV-{idx}")
-        customer = row.get("customer_name", "Unknown Customer")
-        amount = row.get("amount", 0.0)
-        days = row.get("days_overdue", 0)
-        
-        decision_key = f"ar_decision_{invoice_id}"
-        current_decision = st.session_state.get(decision_key, "Pending")
-
-        with st.container():
-            st.markdown('<div class="glass-card" style="padding: 1.2rem; margin-bottom: 1rem;">', unsafe_allow_html=True)
-            col1, col2, col3 = st.columns([0.6, 0.2, 0.2], vertical_alignment="center")
-            
-            with col1:
-                st.markdown(f"**{customer}** ({invoice_id})")
-                st.caption(f"${amount:,.2f} — {days} days overdue")
-                
-            with col2:
-                if current_decision == "Approved":
-                    st.success("Approved")
-                elif current_decision == "Rejected":
-                    st.error("Rejected")
-                else:
-                    if st.button("Approve Action", key=f"app_{invoice_id}", width="stretch"):
-                        st.session_state[decision_key] = "Approved"
-                        st.rerun()
-                        
-            with col3:
-                if current_decision == "Pending":
-                    if st.button("Reject", key=f"rej_{invoice_id}", width="stretch"):
-                        st.session_state[decision_key] = "Rejected"
-                        st.rerun()
-                        
-            st.markdown('</div>', unsafe_allow_html=True)
+    with st.container(border=True):
+        PanelTitle.render("Action Required", f"{len(queue)} overdue" if queue else None, "flag")
+        st.caption("Local review only. Approving or rejecting records a decision in this session and sends nothing.")
+        ArQueuePanel.render(result, key_prefix="ar")

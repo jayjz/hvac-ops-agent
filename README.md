@@ -31,9 +31,15 @@ pip install -r requirements.lock
 streamlit run app.py
 ```
 
-1. Leave **Enable Live MongoDB Pipeline** disabled to select the fixture at `memory/demo_data.json`.
+1. The demo defaults to the synthetic fixture at `memory/demo_data.json`. The **Enable Live MongoDB Pipeline** toggle is hidden unless `THERMALLEDGER_ENABLE_LIVE_MONGO=1` is set.
 2. Click **Execute Multi-Agent Dispatch**.
 3. Review the explicit provenance and read-only proposals.
+
+### ThermalLedger UI and hosting note
+
+- The Streamlit UI is branded **ThermalLedger** (Concept 3). Start it with `streamlit run app.py`; `app.py` is the only Streamlit entry point.
+- The public demo is synthetic-only. The **Enable Live MongoDB Pipeline** toggle is hidden unless the operator sets `THERMALLEDGER_ENABLE_LIVE_MONGO=1`. The header badge always reflects the result's `source_provenance`, including a visible warning when a live source is unavailable.
+- `Dockerfile` (line 34) starts the FastAPI service with `uvicorn api.main:app`, **not** Streamlit. To host the Streamlit UI in a container or on a host that runs a persistent process, override the start command with `streamlit run app.py --server.address 0.0.0.0 --server.port $PORT`. Streamlit needs a long-running server process; it is not a static site and does not run as a Vercel serverless function. No hosted instance is claimed here.
 
 The fixture is not live operational data. Jobs without explicit part requirements are reported as **unknown**, not ready. This M0 path does not place orders, send reminders, synchronize QuickBooks, or measure ROI, savings, downtime, or route efficiency.
 

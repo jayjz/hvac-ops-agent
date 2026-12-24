@@ -1,0 +1,27 @@
+# ThermalLedger - Concept 3 "Nordic Field Utility & Mint" theme.
+# Entry point: streamlit run app.py
+
+[theme]
+base = "dark"
+primaryColor = "#10B981"
+backgroundColor = "#0F172A"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#F8FAFC"
+linkColor = "#34D399"
+borderColor = "#334155"
+showWidgetBorder = true
+baseRadius = "8px"
+buttonRadius = "8px"
+font = "sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#0F172A"
+secondaryBackgroundColor = "#1E293B"
+textColor = "#F8FAFC"
+
+[client]
+# Viewer mode hides the developer toolbar, including the Streamlit "Deploy" button.
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

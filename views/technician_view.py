@@ -1,147 +1,63 @@
 # views/technician_view.py
+"""ThermalLedger Technician Field View."""
+
 import streamlit as st
-import json
-import os
+
+from ui.components import PanelTitle, ShellHeader, TechnicianJobs
+from ui.view_model import BaselineView, FixtureData, ProvenanceBadge
+
 
 def render_technician_view() -> None:
-    """Renders the mobile-first operational view for field techs."""
-    
-    st.markdown('<div class="section-kicker">Field Operations</div>', unsafe_allow_html=True)
-    st.title("Technician Dispatch")
-    
-    # 1. Load Technician Context (Simulate Login)
-    # We pull from the seeded data to populate our "login" dropdown
-    techs = _load_mock_techs()
-    if not techs:
-        st.warning("No technician data available. Please run the seed_demo_data.py script.")
-        return
+    """Renders the mobile-first operational view for field technicians."""
+    st.markdown('<div class="tl-kicker">Field Operations</div>', unsafe_allow_html=True)
+    st.title("Technician Field View")
 
-    # Create a clean dictionary for the selector: {"TCH-001": "TCH-001 - Tech 1 (Lead Tech)", ...}
-    tech_options = {t["id"]: f"{t['id']} - {t['name']} ({t['role']})" for t in techs}
-    
-    # Sidebar "Login" Context
-    with st.sidebar:
-        st.subheader("Field Context")
-        selected_tech_id = st.selectbox(
-            "View As:", 
-            options=list(tech_options.keys()), 
-            format_func=lambda x: tech_options[x]
-        )
-        st.caption(f"Currently viewing schedule for: **{tech_options[selected_tech_id]}**")
-
-    # 2. Check for Global State
+    fixture = FixtureData.load()
     result = st.session_state.get("pm_result")
-    
-    if not result:
-        st.markdown('<div class="glass-card" style="padding: 2rem; text-align: center;">', unsafe_allow_html=True)
-        st.warning("No active dispatch baseline found. Please run the orchestrator in the Dispatch Workspace first.")
-        st.markdown('</div>', unsafe_allow_html=True)
+
+    # Technician selector lives in the main pane so phones never need the sidebar.
+    with st.container(border=True):
+        pick, meta = st.columns([0.6, 0.4], vertical_alignment="center")
+        with pick:
+            selected_tech_id = TechnicianJobs.selector(fixture, key="tl_field_tech")
+        with meta:
+            if selected_tech_id:
+                tech = next((t for t in FixtureData.technicians(fixture) if t.get("id") == selected_tech_id), {})
+                st.markdown(
+                    f'<div class="tl-muted">Technician status</div><div>{tech.get("status") or "Unknown"}</div>',
+                    unsafe_allow_html=True,
+                )
+    if not selected_tech_id:
         return
 
-    st.markdown(
-        """
-        <p style='color: var(--text-secondary); margin-bottom: 2rem;'>
-        Today's work, parts readiness, risks, and route sequence in a phone-first view.
-        </p>
-        """, 
-        unsafe_allow_html=True
-    )
+    if not result:
+        with st.container(border=True):
+            st.warning("No active dispatch baseline found. Run Execute Multi-Agent Dispatch in the Dispatch Workspace first.")
+        return
 
-    # 3. Contextual Data Filtering
-    schedule = result.get("optimized_schedule", {})
-    all_tasks = schedule.get("tasks", [])
-    risks = result.get("risk_register", [])
-    
-    # We need to map the scheduled tasks back to the original jobs to find the assigned tech
-    # In a full production app, the scheduler output should include the assigned tech ID directly.
-    # For this demo, we cross-reference the raw jobs data.
-    raw_jobs = _load_mock_jobs()
-    job_to_tech_map = {job["job_id"]: job.get("assigned_tech") for job in raw_jobs}
+    ShellHeader.render_unavailable_warning(result)
 
-    # Filter tasks specifically for the selected technician
-    tech_tasks = []
-    for task in all_tasks:
-        task_name = task.get("task", "")
-        # Assuming the task name contains the job_id (e.g., "Installation for JOB-1001")
-        # We attempt to extract it or map it. For the demo, we'll check if the tech is assigned.
-        # If the task name doesn't have the ID, we'll do a loose match or assign it for demo purposes if it's unassigned.
-        assigned_tech = None
-        for job_id, tech in job_to_tech_map.items():
-            if job_id in task_name:
-                assigned_tech = tech
-                break
-        
-        # If no specific job_id is found in the task, randomly assign it for the demo,
-        # OR strictly filter if your scheduler outputs the tech ID.
-        if assigned_tech == selected_tech_id or (assigned_tech is None and "Tech" in task_name):
-             tech_tasks.append(task)
-
-    # Two-column layout for desktop, stacks on mobile
-    col1, col2 = st.columns([0.6, 0.4], gap="large")
-    
+    col1, col2 = st.columns([0.6, 0.4], gap="medium")
     with col1:
-        st.subheader(f"Job Sequence: {tech_options[selected_tech_id]}")
-        if not tech_tasks:
-            st.info("No tasks scheduled for this technician today.")
-        else:
-            for idx, task in enumerate(tech_tasks, 1):
-                _render_job_card(idx, task)
+        with st.container(border=True):
+            PanelTitle.render(f"Assigned Jobs: {selected_tech_id}")
+            if ProvenanceBadge.is_unavailable(result):
+                st.warning("Fixture job assignments are not shown because the live source is unavailable.")
+            else:
+                count = TechnicianJobs.render_jobs(fixture, selected_tech_id, show_details=True)
+                st.caption(
+                    f"{count} job(s) assigned to {selected_tech_id} in memory/demo_data.json. "
+                    "Status comes from the fixture job record."
+                )
 
     with col2:
-        st.markdown('<div class="glass-card" style="padding: 1.5rem;">', unsafe_allow_html=True)
-        st.subheader("Critical Field Risks")
-        if not risks:
-            st.success("No critical risks flagged for today's route.")
-        else:
-            for risk in risks[:3]:
-                if risk.get("severity") == "High":
-                    st.error(f"**{risk.get('risk')}**\n\nMitigation: {risk.get('mitigation')}")
-                else:
-                    st.warning(f"**{risk.get('risk')}**")
-        st.markdown('</div>', unsafe_allow_html=True)
-
-
-def _render_job_card(sequence: int, task: dict) -> None:
-    """Renders a single heavily styled glass card for a job."""
-    task_name = task.get("task", f"Job {sequence}")
-    duration = task.get("duration_days", 1)
-    
-    st.markdown(
-        f"""
-        <div class="glass-card tech-job-card" style="padding: 1.2rem; margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                <span style="color: var(--accent-teal); font-weight: 700; font-size: 0.8rem;">STOP {sequence}</span>
-                <span style="background: var(--border-subtle); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem;">{duration} Days</span>
-            </div>
-            <h3 style="margin: 0; font-size: 1.2rem; color: var(--text-primary);">{task_name}</h3>
-            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">
-                Status: Ready for Execution
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-def _load_mock_techs() -> list:
-    """Helper to load technician data from the demo JSON."""
-    try:
-        path = os.path.join("memory", "demo_data.json")
-        if os.path.exists(path):
-            with open(path, "r") as f:
-                data = json.load(f)
-                return data.get("technicians", [])
-    except Exception as exc:
-        st.error(f"Failed to load technician data: {exc}")
-    return []
-
-def _load_mock_jobs() -> list:
-     """Helper to load raw jobs to cross-reference assignments."""
-     try:
-        path = os.path.join("memory", "demo_data.json")
-        if os.path.exists(path):
-            with open(path, "r") as f:
-                data = json.load(f)
-                return data.get("jobs", [])
-     except Exception:
-         pass
-     return []
+        with st.container(border=True):
+            PanelTitle.render("Critical Field Risks")
+            TechnicianJobs.render_risks(result)
+            st.markdown('<p class="tl-kicker" style="margin-top:0.6rem;">Baseline readiness</p>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="tl-row"><div class="tl-row-title">Readiness</div>'
+                f'<span class="tl-badge tl-neutral">{BaselineView.readiness_label(result)}</span></div>',
+                unsafe_allow_html=True,
+            )
+            TechnicianJobs.render_schedule_strip(result)
