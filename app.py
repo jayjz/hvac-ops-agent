@@ -1,53 +1,66 @@
 # app.py
+"""ThermalLedger Streamlit entry point: streamlit run app.py"""
+
 import streamlit as st
 
-# Core setup imports
 from core.state_manager import initialize_app_state
+from ui.components import APP_NAME, ShellHeader
 from ui.styles import inject_premium_saas_styles
-
-# Import our decoupled views
+from ui.view_model import LiveMongoGate
+from views.ar_operations import render_ar_operations
 from views.dispatch_workspace import render_dispatch_workspace
 from views.technician_view import render_technician_view
-from views.ar_operations import render_ar_operations
 
-APP_TITLE = "HVAC OpsForge"
+NAV_DISPATCH = "Dispatch Workspace"
+NAV_TECHNICIAN = "Technician Field View"
+NAV_AR = "Financial Ops (AR)"
+NAV_OPTIONS = [NAV_DISPATCH, NAV_TECHNICIAN, NAV_AR]
+
 
 def main() -> None:
     # 1. Page Config must be FIRST
     st.set_page_config(
-        page_title=f"{APP_TITLE} | Executive Board",
-        page_icon="AF",
+        page_title=f"{APP_NAME} | Dispatch Baseline",
+        page_icon=":material/settings:",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
-    
+
     # 2. Initialize predictable state
     initialize_app_state()
-    
-    # 3. Inject the Heavens.pro visual system
+
+    # 3. Inject the ThermalLedger Concept 3 visual system
     inject_premium_saas_styles()
 
-    # 4. Global Navigation
-    st.sidebar.markdown(
-        '<div style="font-weight: 800; font-size: 1.2rem; color: #FAFAFA; margin-bottom: 2rem;">OpsForge</div>', 
-        unsafe_allow_html=True
+    # 4. Header with provenance badge reflecting the latest result
+    result = st.session_state.get("pm_result")
+    live_requested = (
+        bool(st.session_state.get("tl_live_toggle", st.session_state.get("live_mongo_enabled", False)))
+        and LiveMongoGate.enabled()
     )
-    
-    navigation = st.sidebar.radio(
-        "Platform Modules",
-        ["Dispatch Workspace", "Technician Field App", "Financial Ops (AR)"],
-        label_visibility="collapsed"
-    )
+    ShellHeader.render(result, live_requested=live_requested)
 
-    st.sidebar.divider()
-    
-    # 5. Route to the correct view component
-    if navigation == "Dispatch Workspace":
-        render_dispatch_workspace()
-    elif navigation == "Technician Field App":
+    # 5. Horizontal top navigation (no sidebar dependency)
+    if st.session_state.get("tl_nav") not in NAV_OPTIONS:
+        st.session_state["tl_nav"] = NAV_DISPATCH
+    with st.container(key="tl_nav_shell"):
+        navigation = st.segmented_control(
+            "Platform Modules",
+            NAV_OPTIONS,
+            key="tl_nav",
+            required=True,
+            label_visibility="collapsed",
+        )
+    navigation = navigation or NAV_DISPATCH
+
+    # 6. Route to the correct view component
+    if navigation == NAV_TECHNICIAN:
         render_technician_view()
-    elif navigation == "Financial Ops (AR)":
+    elif navigation == NAV_AR:
         render_ar_operations()
+    else:
+        render_dispatch_workspace()
+
 
 if __name__ == "__main__":
     main()

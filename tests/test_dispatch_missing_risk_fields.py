@@ -42,7 +42,8 @@ def test_dispatch_renders_when_risk_items_omit_severity_and_score(caplog) -> Non
     with caplog.at_level(logging.ERROR):
         at = _execute_dispatch(_run_app())
     assert not at.exception, [str(e.value) for e in at.exception]
-    assert "Dispatch Baseline Engine" in [t.value for t in at.title]
+    # The label is now a styled kicker in the redesigned header area, not an st.title.
+    assert any("Dispatch Baseline Engine" in v for v in [t.value for t in at.title] + [m.value for m in at.markdown])
     metrics = {m.label: m.value for m in at.metric}
     assert "High Risks" in metrics
     assert "Risk chart generation failed" not in caplog.text
@@ -50,8 +51,9 @@ def test_dispatch_renders_when_risk_items_omit_severity_and_score(caplog) -> Non
 
 def test_technician_and_ar_views_render_after_synthetic_dispatch() -> None:
     at = _execute_dispatch(_run_app())
-    for nav, title in (("Technician Field App", "Technician Dispatch"), ("Financial Ops (AR)", "AR Follow-up Queue")):
-        at.sidebar.radio[0].set_value(nav).run()
+    # Navigation moved from the sidebar radio to the horizontal top segmented control.
+    for nav, title in (("Technician Field View", "Technician Field View"), ("Financial Ops (AR)", "AR Follow-up Queue")):
+        at.segmented_control(key="tl_nav").set_value(nav).run()
         assert not at.exception, (nav, [str(e.value) for e in at.exception])
         assert title in [t.value for t in at.title]
 

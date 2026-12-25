@@ -10,12 +10,12 @@ matplotlib.use('Agg')
 
 # Design Tokens (Centralized for easy branding updates)
 THEME = {
-    "bg": "#050505",
-    "text_primary": "#FAFAFA",
-    "text_secondary": "#A1A1AA",
-    "teal": "#00F5D4",
-    "purple": "#8B5CF6",
-    "grid": "#1A1A1A"
+    "bg": "#1E293B",
+    "text_primary": "#F8FAFC",
+    "text_secondary": "#94A3B8",
+    "teal": "#10B981",
+    "purple": "#34D399",
+    "grid": "#334155"
 }
 
 def _apply_dark_theme(ax: plt.Axes, fig: plt.Figure):
