@@ -13,4 +13,4 @@ streamlit==1.63.0
 pandas==3.0.5
 openpyxl==3.1.5
 matplotlib==3.11.1
-pypdf==6.18.0
+pypdf==7.4.2
