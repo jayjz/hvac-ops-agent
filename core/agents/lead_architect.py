@@ -108,11 +108,9 @@ class LeadArchitect(BaseAgent):
         return {"path": str(path), "type": "excel", "sheets": sheets}
 
     def _read_pdf(self, path: Path) -> Dict[str, Any]:
-        from pypdf import PdfReader
+        from core.pdf_containment import extract_pdf
 
-        reader = PdfReader(str(path))
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
-        return {"path": str(path), "type": "pdf", "content": text[:12000]}
+        return {"path": str(path), "type": "pdf", "content": extract_pdf(path)}
 
     def _synthetic_project_data(self, *, project_input_status: str = "selected") -> Dict[str, Any]:
         return {
